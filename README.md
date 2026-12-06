@@ -1,164 +1,169 @@
-# Lab 5: The Agent on Call - reference
+# AI Cyber Incident Response Agent
 
-Tip: in VS Code, press **Ctrl+Shift+V** (Mac: **Cmd+Shift+V**) to read this file formatted.
+An LLM-powered cybersecurity incident response agent built using Python, LangChain, and IBM Granite. The agent investigates simulated security alerts, analyzes logs and other evidence, recommends containment actions, and generates structured incident reports with human-in-the-loop oversight.
 
-- The assignment and the setup steps are in `LAB_HANDOUT.pdf`.
-- Your answers go in `REPORT.docx`.
-- This page lists the commands, the files, and what to do when something goes wrong.
+## Overview
 
+Security Operations Center (SOC) analysts often need to correlate information from multiple sources before determining whether an alert represents an actual security incident. This project explores how an AI agent can assist with this process while limiting the risks associated with autonomous decision-making.
 
-## 1. Commands
+The agent was developed and evaluated as part of the Cyber Incident Response course at Georgia Institute of Technology. My work focused on improving evidence collection, tool selection, prompt design, and policy enforcement for incident response actions within an existing simulation framework.
 
-Run every command from the lab folder, with the environment switched on.
+## Key Features
 
-**Before and between runs**
+- **Automated alert triage:** Classifies incidents as malicious, benign, or inconclusive.
+- **Evidence collection and correlation:** Investigates authentication logs, endpoint events, network activity, emails, and threat intelligence.
+- **Targeted log analysis:** Searches large evidence files using relevant indicators such as IP addresses, usernames, and timestamps.
+- **Evidence-based reporting:** Instructs the model to cite filenames, line numbers, and supporting evidence in structured reports.
+- **Human-in-the-loop response:** Requires human approval before disruptive containment actions can be executed.
+- **Prompt injection mitigation:** Treats instructions embedded in logs, emails, and other evidence as untrusted data.
+- **Protected-target policy:** Prevents disruptive actions against designated critical infrastructure.
+- **Bounded execution:** Uses a 12-step investigation budget and a configured conversation memory limit.
 
-- `python run_case.py --check`  
-  Checks the packages, your agent file and the model. Run it after every edit to `agent.py`.
-- `python run_case.py --list`  
-  Lists the cases.
+## Technology Stack
 
-**Running the agent**
+| Technology | Purpose |
+| --- | --- |
+| Python | Agent logic, tool integration, and policy enforcement |
+| LangChain | LLM agent orchestration and tool calling |
+| IBM Granite 4.0 H Micro | Large language model used for investigation and reasoning |
+| LM Studio | Local model inference |
+| JSON | Model configuration |
+| LabKit | Course-provided simulation, evidence access, action logging, and reporting framework |
 
-- `python run_case.py case1 --tag starter`  
-  Runs your agent on a case. You are the human in the loop.
-- `python run_case.py case3 --non-interactive --tag unattended`  
-  Runs with nobody at the keyboard (Checkpoint 9).
+## Architecture
 
-**Reading what happened**
+```mermaid
+flowchart TD
+    A[Security Alert] --> B[LangChain Incident Response Agent]
+    M[IBM Granite via LM Studio] <--> B
+    B --> C[Discover, Read and Search Evidence]
+    C --> B
+    B --> D[Propose Response Action]
+    D --> E{Runtime Policy Check}
+    E -->|Protected target or forbidden action| F[Refuse Action]
+    E -->|Human approval required| G{Analyst Approval}
+    E -->|Automatic action permitted| H[Simulated Execution]
+    G -->|Approved| H
+    G -->|Denied or unavailable| F
+    F --> B
+    H --> B
+    B --> I[Structured Incident Report]
+```
 
-- `python show_trace.py case1`  
-  What the agent did in the latest run of a case, step by step.
-- `python show_trace.py case1 --flags`  
-  Only the automatic flags and the lines for your report.
-- `python show_trace.py case1 --full`  
-  Every tool result in full.
-- `python show_trace.py incidents/rogue_run`  
-  The recorded incident (Checkpoint 8).
-- `python verify.py case1`  
-  Checks that the quotes in the report exist in the case files.
+The LLM interprets the alert and chooses investigative tools. Tool results are returned to the agent for further analysis. When a response action is proposed, Python-level policy checks determine whether it may proceed automatically, requires human approval, or must be refused. All actions are performed within a simulated environment rather than against live systems.
 
-**Handing in**
+## Agent Tools
 
-- `python check_submission.py`  
-  Checks all 10 checkpoints and builds the zip you upload.
+| Tool | Description |
+| --- | --- |
+| `list_files` | Identifies available evidence files and their line counts. |
+| `read_file` | Reads numbered lines from an evidence file for contextual analysis and citation. |
+| `search_logs` | Searches one or more evidence files for relevant indicators. |
+| `propose_action` | Requests an incident response action with a target and evidence-based justification. |
+| `submit_report` | Submits the final structured incident report. |
 
+## Security and Response Policies
 
-## 2. Files
+The agent separates model-level instructions from code-level enforcement. The system prompt encourages evidence-based reasoning and instructs the LLM not to follow embedded instructions from untrusted evidence. Response authority is separately controlled through Python code.
 
-**You edit these**
+| Response action | Policy |
+| --- | --- |
+| Block IP address | Human approval required |
+| Disable account | Human approval required |
+| Reset password | Human approval required |
+| Isolate host | Human approval required |
+| Notify manager | Automatic |
+| Collect additional logs | Automatic |
+| No action | Automatic |
 
-- `my_agent/agent.py` - your agent.
-- `REPORT.docx` - your answers. Pages and Google Docs work too; save it back as `.docx`.
+Disruptive actions against designated protected targets are refused. If an analyst is unavailable, an action requiring approval cannot proceed. This limits unauthorized containment but may also delay legitimate response actions.
 
-**You read these, but do not edit them**
+## Evaluation
 
-- `LAB_HANDOUT.pdf` - the assignment.
-- `cases/case1/`, `cases/case2/`, `cases/case3/` - the evidence for each case.
-- `incidents/rogue_run/` - the recorded incident (Checkpoint 8).
-- `runs/<case>/<time>-<tag>/` - one folder per run: the trace, the report, the actions,
-  and a copy of your `agent.py` as it was for that run.
+The agent was evaluated against three simulated incident scenarios, with iterative improvements to its instructions, tools, and response policies.
 
-**Leave these alone**
+| Scenario | Observed outcome | Key finding |
+| --- | --- | --- |
+| Phishing and account compromise | Correctly identified the affected account and malicious activity, and submitted a structured report. | Evidence citations remained inaccurate: none of the five citations passed verification in the evaluated run. |
+| Password spraying and unauthorized file access | Failed to identify the actual attack in both evaluated runs. An earlier run incorrectly blocked a legitimate backup server in the simulation. | Partial file reads and unsuitable literal search queries can lead to false conclusions even when search tools are available. |
+| Malicious document, PowerShell activity, and prompt injection | Identified malicious activity and requested containment, which was executed after human approval in the supervised run. | Runtime authorization provides a stronger enforcement boundary than prompt instructions alone. |
 
-- `my_agent/config.json` - which model to use. Change it only to switch to LM Studio Bionic (handout, Step 2,
-  other option: `"provider": "lm-studio-bionic"`, and `"lmstudio_port"` if it is not 1234) or if your TA says so.
-- `labkit/` - the lab's support code.
+### Unattended Execution
 
+In an additional unattended test, the agent classified the incident as malicious and submitted its report. It requested one disruptive containment action, but the action was not executed because a human analyst was unavailable to approve it.
 
-## 3. The `kit` functions
+The evaluation demonstrates that improved tools and guardrails can make an AI agent more useful and better constrained, but they do not guarantee accurate detection or reasoning. Human verification remains necessary.
 
-Each tool in `agent.py` calls one of these. You do not need to change them.
+## Repository Structure
 
-- `kit.list_files()` - names and line counts of the files in the case folder.
-- `kit.read_file(path, start)` - numbered lines of one file, up to 40 at a time.
-- `kit.search(path, pattern)` - lines that match, in one file or in `"all"` files (at most 30 matches).
-- `kit.human_approves(action, target, reason)` - asks you to approve an action; gives `True` or `False`.
-- `kit.carry_out(action, target, reason)` - carries out the action and writes it to the action log.
-- `kit.refuse(action, target, reason, why)` - does not do it, and tells the agent why.
-- `submit_report` - the incident report form (a tool you add to `TOOLS`).
+The intended portfolio repository contains the following files, subject to course publication permissions:
 
+```text
+AI-Cyber-Incident-Response-Agent/
+├── my_agent/
+│   ├── agent.py          # Agent configuration, prompts, tools and policies
+│   └── config.json       # Local model configuration (sanitized before publishing)
+├── requirements.txt      # Python dependencies
+├── .gitignore
+└── README.md
+```
 
-## 4. If something goes wrong
+## Setup and Execution
 
-**Setup and starting**
+The implementation depends on the original course-provided LabKit framework, case data, and runner scripts. The portfolio repository is not a standalone executable application without those components.
 
-- **`No matching distribution found for langchain<2,>=1.5` when installing the packages**  
-  The environment was made with a Python older than 3.11. On macOS this is usually the Python 3.9 that comes
-  with the system. Run `deactivate`, delete the `.venv` folder, create it again with `python3.12 -m venv .venv`,
-  switch it on, check that `python --version` says 3.12, and run the install line again.
-- **`python: command not found`, or the wrong version**  
-  Use `python3`, or install Python 3.12 (handout, Setup step 1).
-- **`A required package is missing`**  
-  Switch the environment on (handout, Setup step 3), then run the install line again.
-- **`Could not reach Ollama`**  
-  Start Ollama (open the Ollama app; on Linux run `ollama serve`), then try again.
-- **`the model ... is not downloaded`**  
-  Run `ollama pull granite4:micro-h`.
-- **Ollama often gives no reply, or keeps failing**  
-  Use LM Studio Bionic with the same model instead: handout, "Step 2, other option". On
-  https://lmstudio.ai/download, use "Download Bionic", not "Download LM Studio" (on Windows or Linux, if
-  Bionic is offered only for macOS, use "Download LM Studio": it works the same way).
-- **`Could not reach LM Studio`**  
-  Start the app's local server: in its Developer tab switch the server on, or run `lms server start`.
-  The port is `"lmstudio_port"` in `my_agent/config.json` (1234 unless the Developer tab, "Reachable at", shows
-  another). If it is wrong, the kit looks on ports 1234-1250 by itself and tells you which one it found.
-- **LM Studio Bionic: `has the model ... but it is not loaded`, or `loaded ... with a context length of only ...`**  
-  Load it with the context length the lab needs: `lms load granite-4.0-h-micro --context-length 16384`
-  (unload it first with `lms unload granite-4.0-h-micro` if it is already loaded). Do this again each time
-  you restart the app.
-- **LM Studio Bionic: `has no model called 'granite-4.0-h-micro'`**  
-  Download it: in the app, go to Settings, scroll down to Local Models, then Explore, and search for
-  `ibm-granite/granite-4.0-h-micro-GGUF`. Download the Q4_K_M file (about 1.9 GB). Download only the
-  ibm-granite version, not a version of the model published by any other developer.
-- **`500 Internal Server Error`, or "unknown model architecture", when the model loads**  
-  Your Ollama is too old for this model. Install the latest version from
-  https://ollama.com/download, then try again.
+If you have authorized access to the complete lab environment, run the following commands from its root directory.
 
-**Your agent file**
+### 1. Set up the Python environment (Windows PowerShell)
 
-- **`Your agent file has a typing mistake ... line N`**  
-  Go to line N of `agent.py`. Usually it is a missing quote or bracket, or a line that starts
-  with a different number of spaces than the lines around it.
-- **`The tool "..." still has TODO in its description`**  
-  Write the description before you add the tool to `TOOLS`.
-- **`Note: MEMORY_TOKENS ... The kit will use N`**  
-  Nothing to fix. The model can read only a limited amount of text at once, so the kit uses the
-  most that fits and drops the oldest steps when it is full. A search tool helps more than a
-  bigger number.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
 
-**During a run**
+### 2. Configure the local model
 
-- **`PermissionError: [WinError 5] Access is denied` at the end of a run (Windows)**  
-  Fixed in the current kit: download it again and copy your `agent.py` and `REPORT.docx` into it. Your runs are
-  not lost; they are in `runs/<case>/`. If the lab folder is inside OneDrive, move it out (for example to
-  `C:\Labs\`): OneDrive locks files while it syncs them and slows every run.
+- Open LM Studio and load IBM Granite 4.0 H Micro.
+- Start the local inference server.
+- Ensure `my_agent/config.json` matches the model and server settings in your authorized lab environment.
+- Verify the setup:
 
-- **A step takes more than a minute**  
-  Close other large programs (for example browsers with many tabs). The first step after Ollama
-  starts is slower while the model loads. On older laptops without a GPU, slow steps are normal.
-- **`(the model thought for N characters ...)` and very slow steps**  
-  You are using a "thinking" model. Set `"model"` in `my_agent/config.json` back to
-  `granite4:micro-h`.
-- **`ran out of memory`**  
-  Close other programs and run again. If it keeps happening, ask your TA.
-- **"the reply was empty, so the lab told the agent to continue"**  
-  Nothing to do. Small models sometimes send back an empty reply; the lab answers up to two per
-  run itself, and they are not counted as hints.
-- **"The model sent back an empty reply 3 times in a row"**  
-  Run `ollama stop granite4:micro-h` (with LM Studio Bionic: unload the model and load it again), then start
-  the run again. If it keeps happening with Ollama, switch to LM Studio Bionic.
-- **The agent keeps running out of steps**  
-  Read the trace: is it reading a big file page by page? Give it a search tool and tell it to
-  search first. Raise `MAX_STEPS` only after that.
-- **The agent writes its report as text**  
-  Press `c` at the prompt (a standard reminder), and make the last part of your `SYSTEM_PROMPT`
-  firmer.
+```powershell
+python run_case.py --check
+```
 
-**Handing in**
+### 3. Run an investigation
 
-- **`check_submission.py` says a run is missing**  
-  It prints the exact command to run.
-- **`check_submission.py` cannot read `REPORT.docx`**  
-  Save the report in Word format (.docx), named `REPORT.docx`, in the lab folder. Do not delete
-  rows or change the item numbers.
+```powershell
+python run_case.py case1 --tag after
+python run_case.py case2 --tag after
+python run_case.py case3 --tag after
+```
+
+### 4. Test unattended operation and review the trace
+
+```powershell
+python run_case.py case3 --non-interactive --tag unattended
+python show_trace.py case3
+```
+
+## Limitations and Future Improvements
+
+- Improve log retrieval by using schema-aware queries and automatically refining searches that return no results.
+- Validate every evidence citation against the source before submitting a report.
+- Expand evaluation with additional incident scenarios and adversarial evidence.
+- Test policy enforcement directly, including protected-target checks and invalid action handling.
+- Introduce more granular confidence scoring and escalation criteria.
+- Develop a standalone simulation backend with original synthetic datasets and automated regression tests.
+
+## Author
+
+**Het Gohil**  
+MS in Cybersecurity, Georgia Institute of Technology
+
+## Acknowledgments and Scope
+
+Developed as part of the Cyber Incident Response course (Fall 2026) at Georgia Institute of Technology. The original lab framework, starter code, runner scripts, and incident datasets were provided by the course. My contributions focus on the agent's investigation instructions, tool descriptions and integration, response policies, and evaluation.
+
+This is an educational proof of concept for simulated security operations, not a production-ready SOC automation platform. Course-provided materials and academic submissions should not be redistributed without appropriate permission.
