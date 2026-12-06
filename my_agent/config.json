@@ -1,0 +1,8 @@
+{
+  "provider": "lm-studio-bionic",
+  "lmstudio_port": 1235,
+  "model": "granite4:micro-h",
+  "context_tokens": 16384,
+  "temperature": 0.2,
+  "think": false
+}

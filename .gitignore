@@ -1,0 +1,44 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated files
+.dist/
+dist/
+build/
+runs/
+*.log
+
+# Environment variables and secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Academic submissions
+submission_*.zip
+REPORT.docx
+LAB_HANDOUT.pdf
+
+# Course-provided materials (until permission is confirmed)
+cases/
+incidents/
+labkit/
+check_submission.py
+run_case.py
+show_trace.py
+verify.py
+
+# IDE files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

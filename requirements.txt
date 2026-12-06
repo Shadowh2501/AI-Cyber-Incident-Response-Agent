@@ -1,0 +1,6 @@
+# Needs Python 3.11 or newer. If pip says "No matching distribution found for langchain", the .venv was made
+# with an older Python (on macOS, often the system's Python 3.9): see README.md, "If something goes wrong".
+langchain>=1.5,<2
+langgraph>=1.2,<2
+langchain-ollama>=1.0,<2
+langchain-openai>=1.0,<2        # only used with LM Studio ("provider": "lmstudio")
